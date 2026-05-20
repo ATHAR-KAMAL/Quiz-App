@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz App</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --bg: #091a2b;
+            --surface: rgba(16, 32, 58, 0.96);
+            --surface-alt: rgba(24, 45, 85, 0.9);
+            --text: #edf2ff;
+            --muted: #96a6c8;
+            --primary: #4f9dff;
+            --primary-strong: #2f7cf0;
+            --success: #34d399;
+            --danger: #ff6b6b;
+            --border: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            min-height: 100%;
+            background: radial-gradient(circle at top left, rgba(79, 157, 255, 0.18), transparent 28%),
+                linear-gradient(180deg, #07101f 0%, #0d1f38 55%, #07121f 100%);
+            color: var(--text);
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 28px;
+        }
+
+        .container {
+            width: min(100%, 760px);
+            border-radius: 32px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            background: linear-gradient(180deg, rgba(14, 30, 57, 0.98), rgba(10, 22, 44, 0.95));
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+        }
+
+        .hero {
+            padding: 36px 36px 24px;
+            display: grid;
+            gap: 12px;
+            background: linear-gradient(180deg, rgba(79, 157, 255, 0.12), transparent);
+        }
+
+        .hero h1 {
+            margin: 0;
+            font-size: clamp(2rem, 2.7vw, 3rem);
+            letter-spacing: -0.04em;
+        }
+
+        .hero p {
+            margin: 0;
+            color: var(--muted);
+            max-width: 700px;
+            line-height: 1.7;
+        }
+
+        .card {
+            padding: 32px;
+            display: grid;
+            gap: 22px;
+        }
+
+        .status {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+
+        .question {
+            margin: 0;
+            font-size: clamp(1.15rem, 1.35vw, 1.45rem);
+            line-height: 1.75;
+        }
+
+        .options {
+            display: grid;
+            gap: 14px;
+        }
+
+        .option-btn {
+            width: 100%;
+            text-align: left;
+            padding: 16px 18px;
+            border: 1px solid transparent;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text);
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .option-btn:hover {
+            transform: translateY(-1px);
+            background: rgba(79, 157, 255, 0.14);
+            box-shadow: 0 20px 40px rgba(15, 46, 93, 0.18);
+        }
+
+        .option-btn.correct {
+            background: rgba(52, 211, 153, 0.18);
+            border-color: rgba(52, 211, 153, 0.35);
+        }
+
+        .option-btn.incorrect {
+            background: rgba(255, 107, 107, 0.18);
+            border-color: rgba(255, 107, 107, 0.35);
+        }
+
+        .footer {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .button {
+            border: none;
+            border-radius: 999px;
+            padding: 14px 22px;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #fff;
+            background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+            cursor: pointer;
+            transition: filter 0.18s ease, transform 0.18s ease;
+        }
+
+        .button:hover {
+            filter: brightness(1.05);
+            transform: translateY(-1px);
+        }
+
+        .button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .message {
+            color: var(--muted);
+            font-size: 0.98rem;
+        }
+
+        .loader {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--muted);
+        }
+
+        .loader::before {
+            content: '';
+            width: 14px;
+            height: 14px;
+            border: 2px solid currentColor;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media (max-width: 620px) {
+            .container {
+                width: 100%;
+            }
+
+            .card {
+                padding: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <section class="hero">
+            <h1>Quiz App</h1>
+            <p>Fetch quick trivia questions from Open Trivia API and test your knowledge with a modern quiz interface.</p>
+        </section>
+
+        <section class="card">
+            <div class="status">
+                <span id="question-number">Question 0 / 0</span>
+                <span id="score-display">Score: 0</span>
+            </div>
+
+            <div id="question" class="question">Loading quiz...</div>
+            <div id="options" class="options"></div>
+
+            <div class="footer">
+                <button id="next-button" class="button" disabled>Next question</button>
+                <button id="retry-button" class="button" type="button" style="display:none">Retry quiz</button>
+                <span id="message" class="message"></span>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const questionEl = document.querySelector('#question');
+        const optionsEl = document.querySelector('#options');
+        const scoreEl = document.querySelector('#score-display');
+        const questionNumberEl = document.querySelector('#question-number');
+        const nextBtn = document.querySelector('#next-button');
+        const retryBtn = document.querySelector('#retry-button');
+        const messageEl = document.querySelector('#message');
+
+        let questions = [];
+        let currentIndex = 0;
+        let score = 0;
+        let answered = false;
+
+        function decodeHtml(html) {
+            const txt = document.createElement('textarea');
+            txt.innerHTML = html;
+            return txt.value;
+        }
+
+        async function fetchQuestions() {
+            questionEl.textContent = 'Loading quiz questions...';
+            optionsEl.innerHTML = '';
+            messageEl.textContent = '';
+            nextBtn.disabled = true;
+            retryBtn.style.display = 'none';
+
+            try {
+                const response = await fetch('https://opentdb.com/api.php?amount=10&type=multiple');
+                const data = await response.json();
+
+                if (data.response_code !== 0 || !Array.isArray(data.results) || data.results.length === 0) {
+                    throw new Error('No questions returned from API.');
+                }
+
+                questions = data.results.map((item) => {
+                    const correctAnswer = decodeHtml(item.correct_answer);
+                    const allAnswers = [...item.incorrect_answers.map(decodeHtml), correctAnswer];
+                    return {
+                        question: decodeHtml(item.question),
+                        answers: shuffleArray(allAnswers),
+                        correct: correctAnswer,
+                    };
+                });
+
+                currentIndex = 0;
+                score = 0;
+                scoreEl.textContent = `Score: ${score}`;
+                questionNumberEl.textContent = `Question 1 / ${questions.length}`;
+                renderQuestion();
+            } catch (error) {
+                questionEl.textContent = 'Unable to load questions.';
+                messageEl.textContent = 'Check your internet connection and refresh the page.';
+                console.error(error);
+            }
+        }
+
+        function shuffleArray(array) {
+            return array
+                .map((value) => ({ value, sort: Math.random() }))
+                .sort((a, b) => a.sort - b.sort)
+                .map(({ value }) => value);
+        }
+
+        function renderQuestion() {
+            const current = questions[currentIndex];
+            if (!current) {
+                return finishQuiz();
+            }
+
+            answered = false;
+            questionEl.textContent = current.question;
+            optionsEl.innerHTML = current.answers
+                .map((answer) => `<button class="option-btn" type="button">${answer}</button>`)
+                .join('');
+
+            Array.from(optionsEl.children).forEach((button) => {
+                button.addEventListener('click', () => handleAnswer(button));
+            });
+
+            questionNumberEl.textContent = `Question ${currentIndex + 1} / ${questions.length}`;
+            messageEl.textContent = '';
+            nextBtn.disabled = true;
+        }
+
+        function handleAnswer(button) {
+            if (answered) return;
+            answered = true;
+
+            const current = questions[currentIndex];
+            const selected = button.textContent;
+            const correct = selected === current.correct;
+
+            if (correct) {
+                score += 1;
+                button.classList.add('correct');
+                messageEl.textContent = 'Nice! That answer is correct.';
+            } else {
+                button.classList.add('incorrect');
+                messageEl.textContent = `Incorrect. Correct answer: ${current.correct}`;
+                const correctBtn = Array.from(optionsEl.children).find((btn) => btn.textContent === current.correct);
+                if (correctBtn) correctBtn.classList.add('correct');
+            }
+
+            scoreEl.textContent = `Score: ${score}`;
+            nextBtn.disabled = false;
+        }
+
+        function finishQuiz() {
+            questionEl.textContent = 'Quiz complete!';
+            optionsEl.innerHTML = '';
+            messageEl.textContent = `Your final score is ${score} out of ${questions.length}.`;
+            nextBtn.disabled = true;
+            retryBtn.style.display = 'inline-flex';
+        }
+
+        nextBtn.addEventListener('click', () => {
+            currentIndex += 1;
+            if (currentIndex < questions.length) {
+                renderQuestion();
+            } else {
+                finishQuiz();
+            }
+        });
+
+        retryBtn.addEventListener('click', fetchQuestions);
+        fetchQuestions();
+    </script>
+</body>
+</html>
